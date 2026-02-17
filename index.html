@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anémomètre avec Arduino et ESP8266 - Tutoriel complet</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f9f9f9;
+        }
+        h1, h2, h3 {
+            color: #2c3e50;
+        }
+        h1 {
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+        h2 {
+            border-left: 5px solid #3498db;
+            padding-left: 15px;
+            margin-top: 40px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+        }
+        tr:nth-child(even) {
+            background-color: #f2f2f2;
+        }
+        code, pre {
+            background-color: #272822;
+            color: #f8f8f2;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+        }
+        pre {
+            padding: 15px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .note {
+            background-color: #e7f3fe;
+            border-left: 6px solid #2196F3;
+            padding: 10px;
+            margin: 20px 0;
+        }
+        .image-container {
+            text-align: center;
+            margin: 30px 0;
+        }
+        img {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .caption {
+            font-style: italic;
+            color: #555;
+            margin-top: 5px;
+        }
+        .button {
+            display: inline-block;
+            background-color: #3498db;
+            color: white;
+            padding: 8px 16px;
+            text-decoration: none;
+            border-radius: 4px;
+        }
+        .button:hover {
+            background-color: #2980b9;
+        }
+        footer {
+            margin-top: 50px;
+            border-top: 1px solid #ccc;
+            text-align: center;
+            color: #777;
+            padding-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Comment utiliser un anémomètre capteur de vitesse du vent avec Arduino et ESP8266</h1>
+    <p><strong>Publié le 5 juillet 2023 M.BLORFAN</strong></p>
+
+    <!-- Image principale -->
+    <div class="image-container">
+        <img src="images/IoT-based-Anemometer-using-ESP8266-Arduino-IoT-Cloud-780x470-1.jpg.avif" alt="Anémomètre IoT avec ESP8266" />
+        <div class="caption">Vue d'ensemble du projet IoT avec ESP8266 et Arduino IoT Cloud</div>
+    </div>
+
+    <h2>Sommaire</h2>
+    <ul>
+        <li><a href="#intro">Qu'est-ce qu'un anémomètre ?</a></li>
+        <li><a href="#carac">Caractéristiques techniques</a></li>
+        <li><a href="#arduino">1. Projet avec Arduino et afficheur LCD I2C (sortie NPN)</a></li>
+        <li><a href="#esp8266">2. Projet avec ESP8266 (NodeMCU), OLED et Arduino IoT Cloud</a></li>
+        <li><a href="#yx-dfs2">3. Utilisation d'un anémomètre analogique (YX-DFS2) avec Arduino</a>
+            <ul>
+                <li><a href="#yx-composants">Composants</a></li>
+                <li><a href="#yx-cablage">Schéma de connexion</a></li>
+                <li><a href="#yx-code">Code d'exemple</a></li>
+            </ul>
+        </li>
+        <li><a href="#conclusion">Conclusion</a></li>
+    </ul>
+
+    <!-- INTRODUCTION -->
+    <h2 id="intro">Qu'est-ce qu'un anémomètre ?</h2>
+    <p>Un anémomètre est un appareil utilisé pour mesurer la vitesse du vent. Il est largement utilisé en météorologie, dans les tunnels de vent et pour l'évaluation des ressources éoliennes. Le modèle utilisé dans ce tutoriel est un anémomètre à trois coupelles avec sortie d'impulsion NPN. Il est étanche, robuste et délivre un signal numérique sous forme d'impulsions, ce qui permet une mesure précise.</p>
+
+    <h2 id="carac">Caractéristiques techniques de l'anémomètre</h2>
+    <table>
+        <tr><th>Paramètre</th><th>Valeur</th></tr>
+        <tr><td>Alimentation</td><td>5V – 30V DC</td></tr>
+        <tr><td>Sortie</td><td>Impulsion NPN (niveau bas actif)</td></tr>
+        <tr><td>Plage de mesure</td><td>0 – 50 m/s</td></tr>
+        <tr><td>Sortie analogique (optionnelle)</td><td>0 – 5V (0,5V/m/s)</td></tr>
+        <tr><td>Erreur de linéarité</td><td>0,2% FS</td></tr>
+        <tr><td>Matériau du corps</td><td>Alliage d'aluminium</td></tr>
+    </table>
+
+    <!-- ===================================================== -->
+    <!-- SECTION 1 : ARDUINO AVEC AFFICHEUR LCD I2C (NPN)     -->
+    <!-- ===================================================== -->
+    <h2 id="arduino">1. Projet avec Arduino et afficheur LCD I2C (sortie NPN)</h2>
+    <p>Dans cette première partie, nous allons interfacer l'anémomètre avec une carte Arduino Uno et afficher la vitesse du vent sur un écran LCD I2C 16×2.</p>
+
+    <h3>Composants nécessaires</h3>
+    <ul>
+        <li>Arduino Uno (ou compatible)</li>
+        <li>Anémomètre à sortie impulsion NPN (fils : marron, noir, bleu, vert)</li>
+        <li>Afficheur LCD I2C 16×2</li>
+        <li>Breadboard et fils de connexion</li>
+    </ul>
+
+    <h3>Câblage</h3>
+    <table>
+        <tr><th>Anémomètre</th><th>Arduino</th></tr>
+        <tr><td>Marron (VCC)</td><td>5V</td></tr>
+        <tr><td>Noir (GND)</td><td>GND</td></tr>
+        <tr><td>Bleu (sortie NPN)</td><td>D2</td></tr>
+        <tr><td>Vert (sortie PNP)</td><td>non utilisé</td></tr>
+    </table>
+    <table>
+        <tr><th>Afficheur LCD I2C</th><th>Arduino</th></tr>
+        <tr><td>VCC</td><td>5V</td></tr>
+        <tr><td>GND</td><td>GND</td></tr>
+        <tr><td>SDA</td><td>A4</td></tr>
+        <tr><td>SCL</td><td>A5</td></tr>
+    </table>
+
+    <div class="image-container">
+        <img src="images/Alimentation-12V-3A-51.png.avif" alt="Exemple de câblage avec Arduino" />
+        <div class="caption">Illustration du montage (alimentation et connexions)</div>
+    </div>
+
+    <h3>Code Arduino</h3>
+    <p>Ce code utilise une interruption pour compter les impulsions. La vitesse est calculée et affichée toutes les secondes. Assurez-vous d'avoir installé la bibliothèque <code>LiquidCrystal_I2C</code>. L'adresse I2C de votre LCD peut être différente (souvent 0x27 ou 0x3F).</p>
+    <pre><code>#include &lt;LiquidCrystal_I2C.h&gt;
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);  // Adresse I2C à vérifier
+
+const int pinInterrupt = 2;
+volatile unsigned long Count = 0;
+unsigned long lastDebounceTime = 0;
+const unsigned long debounceDelay = 1000;  // 1 seconde
+
+void onChange() {
+  if (digitalRead(pinInterrupt) == LOW)
+    Count++;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(pinInterrupt, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(pinInterrupt), onChange, FALLING);
+
+  lcd.init();
+  lcd.backlight();
+  lcd.setCursor(3, 0);
+  lcd.print("Anémomètre");
+  delay(3000);
+  lcd.clear();
+}
+
+void loop() {
+  if ((millis() - lastDebounceTime) > debounceDelay) {
+    lastDebounceTime = millis();
+    // Conversion : à ajuster selon le facteur de votre capteur
+    float windSpeed = (Count * 8.75) / 100.0;  // exemple
+    lcd.setCursor(0, 0);
+    lcd.print("Vitesse vent    ");
+    lcd.setCursor(0, 1);
+    lcd.print(windSpeed);
+    lcd.print(" m/s  ");
+    Count = 0;
+  }
+  delay(1);
+}</code></pre>
+    <div class="note">
+        <strong>Note :</strong> La formule de conversion dépend du capteur. En général, le fabricant fournit une relation du type <em>vitesse (m/s) = fréquence (Hz) × coefficient</em>. Par exemple, certains capteurs donnent 1 impulsion = 0,0875 m/s. Adaptez le facteur <code>8.75</code> en conséquence.
+    </div>
+
+    <h3>Test</h3>
+    <p>Après téléversement, l'écran affiche "Anémomètre" puis la vitesse en m/s. Soufflez sur les coupelles pour voir la valeur augmenter. Le compteur est remis à zéro chaque seconde.</p>
+
+    <!-- ===================================================== -->
+    <!-- SECTION 2 : ESP8266 AVEC OLED ET IOT CLOUD            -->
+    <!-- ===================================================== -->
+    <h2 id="esp8266">2. Projet avec ESP8266 (NodeMCU), OLED et Arduino IoT Cloud</h2>
+    <p>Cette version permet de visualiser la vitesse du vent sur un écran OLED et de transmettre les données à distance via Arduino IoT Cloud. Idéal pour une station météo connectée.</p>
+
+    <h3>Composants requis</h3>
+    <ul>
+        <li>Carte NodeMCU ESP8266 (ESP-12E)</li>
+        <li>Anémomètre (même modèle)</li>
+        <li>Écran OLED I2C 128×64 (SSD1306)</li>
+        <li>Fils de connexion</li>
+    </ul>
+
+    <h3>Câblage</h3>
+    <table>
+        <tr><th>Anémomètre</th><th>NodeMCU</th></tr>
+        <tr><td>Marron (VCC)</td><td>Vin (ou 5V si disponible)</td></tr>
+        <tr><td>Noir (GND)</td><td>GND</td></tr>
+        <tr><td>Bleu (sortie NPN)</td><td>D5 (GPIO14)</td></tr>
+    </table>
+    <table>
+        <tr><th>OLED I2C</th><th>NodeMCU</th></tr>
+        <tr><td>VCC</td><td>3.3V</td></tr>
+        <tr><td>GND</td><td>GND</td></tr>
+        <tr><td>SDA</td><td>D2 (GPIO4)</td></tr>
+        <tr><td>SCL</td><td>D1 (GPIO5)</td></tr>
+    </table>
+
+    <div class="image-container">
+        <img src="images/Alimentation-12V-3A-53.png.avif" alt="Câblage avec ESP8266" />
+        <div class="caption">Connexions typiques pour ESP8266</div>
+    </div>
+
+    <h3>Code ESP8266 avec affichage OLED</h3>
+    <p>Ce code utilise les bibliothèques <code>Adafruit_GFX</code> et <code>Adafruit_SSD1306</code>. Installez-les via le gestionnaire de bibliothèques Arduino.</p>
+    <pre><code>#include &lt;Wire.h&gt;
+#include &lt;Adafruit_GFX.h&gt;
+#include &lt;Adafruit_SSD1306.h&gt;
+
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 64
+#define OLED_RESET -1
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+
+const int interruptPin = D5;   // GPIO14
+volatile unsigned int pulseCount = 0;
+float windSpeed = 0.0;
+
+void IRAM_ATTR handleInterrupt() {
+  pulseCount++;
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(interruptPin, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(interruptPin), handleInterrupt, FALLING);
+
+  if(!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)) {
+    Serial.println("OLED non trouvé !");
+    for(;;);
+  }
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0,0);
+  display.println("Anémomètre IoT");
+  display.display();
+  delay(2000);
+}
+
+void loop() {
+  delay(1000);
+  detachInterrupt(digitalPinToInterrupt(interruptPin));
+  
+  // Conversion : exemple avec facteur 2.4/1000 (à adapter)
+  windSpeed = (pulseCount * 2.4) / 1000.0;
+  pulseCount = 0;
+  
+  display.clearDisplay();
+  display.setTextSize(2);
+  display.setCursor(0,0);
+  display.println("Vent");
+  display.setTextSize(3);
+  display.setCursor(30,25);
+  display.print(windSpeed);
+  display.setTextSize(2);
+  display.setCursor(90,35);
+  display.println("m/s");
+  display.display();
+  
+  attachInterrupt(digitalPinToInterrupt(interruptPin), handleInterrupt, FALLING);
+}</code></pre>
+
+    <div class="image-container">
+        <img src="images/IoT-Wind-Speed-Meter-1024x576-1.jpg.avif" alt="Affichage OLED de la vitesse du vent" />
+        <div class="caption">Exemple d'affichage sur l'écran OLED</div>
+    </div>
+
+    <h3>Configuration d'Arduino IoT Cloud</h3>
+    <p>Pour envoyer les données vers le cloud et les visualiser à distance :</p>
+    <ol>
+        <li>Créez un compte sur <a href="https://create.arduino.cc/iot/" target="_blank">Arduino IoT Cloud</a>.</li>
+        <li>Créez une nouvelle "Thing" (par exemple "Anemometer").</li>
+        <li>Ajoutez une variable <code>windSpeed</code> de type <code>float</code> en lecture seule.</li>
+        <li>Créez un "Device" et associez-le à votre Thing. Notez l'<strong>ID</strong> et la <strong>Secret Key</strong>.</li>
+        <li>Dans l'IDE Arduino, installez la bibliothèque <code>ArduinoIoTCloud</code> (via le gestionnaire de bibliothèques).</li>
+        <li>Ouvrez l'exemple "ESP8266" depuis le menu <em>Fichier → Exemples → ArduinoIoTCloud</em> et adaptez-le avec vos identifiants WiFi et les informations du device.</li>
+        <li>Intégrez la lecture de l'anémomètre dans la loop et affectez la valeur à la propriété <code>windSpeed</code>.</li>
+    </ol>
+    <p>Un exemple de structure de code (simplifié) :</p>
+    <pre><code>#include "thingProperties.h"  // fichier généré automatiquement
+
+void setup() {
+  Serial.begin(9600);
+  initProperties();           // initialise les propriétés cloud
+  ArduinoCloud.begin(ArduinoIoTPreferredConnection);
+  setDebugMessageLevel(2);
+  ArduinoCloud.printDebugInfo();
+  // initialisation de l'anémomètre et de l'OLED (comme ci-dessus)
+}
+
+void loop() {
+  ArduinoCloud.update();      // garde la connexion active
+  // lecture de la vitesse (même code que précédemment)
+  windSpeed = ... ;           // met à jour la variable cloud
+  delay(1000);
+}</code></pre>
+    <div class="note">
+        <strong>Important :</strong> N'oubliez pas de renseigner votre SSID et mot de passe WiFi dans le fichier <code>arduino_secrets.h</code>.
+    </div>
+
+    <!-- ===================================================== -->
+    <!-- SECTION 3 : YX-DFS2 (ANALOGIQUE)                      -->
+    <!-- ===================================================== -->
+    <h2 id="yx-dfs2">3. Utilisation d'un anémomètre analogique (YX-DFS2) avec Arduino</h2>
+    <p>Ce type d'anémomètre délivre une tension analogique proportionnelle à la vitesse du vent (généralement 0-5V pour 0-30 m/s). Il nécessite une alimentation externe de 12-24V et se connecte simplement à une entrée analogique de l'Arduino.</p>
+
+    <h3 id="yx-composants">Composants nécessaires</h3>
+    <ul>
+        <li>Arduino Uno</li>
+        <li>Anémomètre YX-DFS2 (fils : rouge, noir, bleu)</li>
+        <li>Câbles de connexion (pince crocodile vers Dupont mâle recommandé)</li>
+        <li>Alimentation externe DC 12-24V (ex : adaptateur secteur avec jack femelle)</li>
+        <li>DC Jack femelle (pour connecter l'alimentation)</li>
+    </ul>
+
+    <h3 id="yx-cablage">Schéma de connexion</h3>
+    <div class="image-container">
+        <img src="images/windmeter.png" alt="Schéma de connexion pour anémomètre YX-DFS2" />
+        <div class="caption">Connexions : fil rouge vers +12-24V, fil noir vers GND (alimentation et Arduino), fil bleu vers entrée analogique A0</div>
+    </div>
+
+    <p>Suivez ces étapes :</p>
+    <ol>
+        <li><strong>Alimentation du capteur :</strong> Connectez le fil rouge de l'anémomètre à la borne positive (+12-24V) de l'alimentation externe (via le DC jack femelle).</li>
+        <li><strong>Masse commune :</strong> Reliez le fil noir de l'anémomètre à la fois à la masse (GND) de l'alimentation externe et à la masse (GND) de l'Arduino. Cela établit une référence commune.</li>
+        <li><strong>Signal :</strong> Connectez le fil bleu (sortie signal) à l'entrée analogique A0 de l'Arduino.</li>
+        <li><strong>Attention :</strong> Ne pas alimenter le capteur directement par l'Arduino (5V), car il nécessite une tension plus élevée (12-24V).</li>
+    </ol>
+
+    <h3 id="yx-code">Code d'exemple pour Arduino</h3>
+    <p>Ce code lit la valeur analogique sur A0, la convertit en tension (0-5V) puis en vitesse du vent selon l'échelle du capteur (ici 0-30 m/s). Les résultats sont affichés dans le moniteur série.</p>
+    <pre><code>// Définir la broche pour le fil de signal
+const int windSensorPin = A0;
+
+// Tension maximale et plage de vitesse du capteur
+const float maxVoltage = 5.0;      // 0-5V sortie du capteur
+const float maxWindSpeed = 30.0;   // max 30 m/s selon les spécifications
+
+void setup() {
+  Serial.begin(9600); // Démarre la communication série
+  pinMode(windSensorPin, INPUT);
+}
+
+void loop() {
+  // Lire la valeur analogique du capteur (0-1023)
+  int sensorValue = analogRead(windSensorPin);
+
+  // Calculer la tension (0-5V)
+  float voltage = (sensorValue / 1023.0) * maxVoltage;
+
+  // Convertir la tension en vitesse du vent (0-30 m/s)
+  float windSpeed = (voltage / maxVoltage) * maxWindSpeed;
+
+  // Afficher la vitesse du vent mesurée sur le moniteur série
+  Serial.print("Vitesse du vent : ");
+  Serial.print(windSpeed);
+  Serial.println(" m/s");
+
+  delay(1000); // Pause d'une seconde avant la prochaine mesure
+}</code></pre>
+
+    <div class="note">
+        <strong>Remarque :</strong> Vérifiez la documentation de votre capteur pour connaître la correspondance exacte entre tension et vitesse (par exemple 0V = 0 m/s, 5V = 30 m/s ou une autre échelle). Adaptez la variable <code>maxWindSpeed</code> en conséquence.
+    </div>
+
+    <h3>Test</h3>
+    <p>Téléversez le code, ouvrez le moniteur série (9600 bauds) et observez les valeurs. En l'absence de vent, la vitesse devrait être proche de 0 m/s. Soufflez sur les coupelles pour voir la valeur augmenter.</p>
+
+    <!-- CONCLUSION -->
+    <h2 id="conclusion">Conclusion</h2>
+    <p>Vous avez maintenant plusieurs variantes pour utiliser un anémomètre avec Arduino : avec sortie impulsion NPN (affichage LCD ou IoT) et avec sortie analogique (YX-DFS2). Choisissez celle qui correspond à votre capteur et à vos besoins. N'hésitez pas à adapter les formules de conversion selon les spécifications exactes de votre appareil.</p>
+
+    <footer>
+        <p>Tutoriel adapté de l'article de M.BLORFAN – Images issues du dossier <code>images</code>. Tous droits réservés.</p>
+    </footer>
+</body>
+</html>
